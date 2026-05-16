@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Swift Bet (KSH)</title>
+    <style>
+        /* --- CSS STYLES --- */
+        :root {
+            --primary: #00A884; /* M-Pesa Green */
+            --primary-dark: #008f6e;
+            --danger: #FF5252;
+            --dark: #111111;
+            --card: #1E1E1E;
+            --text: #FFFFFF;
+            --text-muted: #9EA2AD;
+            --input-bg: #2A2A2A;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        
+        body {
+            background-color: var(--dark);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Auth Styles (Login/Register) */
+        .auth-container {
+            background: var(--card);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        .auth-header { margin-bottom: 30px; }
+        .auth-header h1 { color: var(--primary); font-size: 28px; }
+        .auth-header p { color: var(--text-muted); font-size: 14px; margin-top: 5px; }
+
+        .form-group { margin-bottom: 20px; text-align: left; }
+        .form-group label { display: block; margin-bottom: 8px; font-size: 13px; color: var(--text-muted); }
+        
+        input {
+            width: 100%; padding: 15px; border: none; border-radius: 10px;
+            background: var(--input-bg); color: var(--text); font-size: 16px;
+            border: 1px solid #333; transition: border-color 0.3s;
+        }
+        input:focus { border-color: var(--primary); }
+
+        button.main-btn {
+            width: 100%; padding: 15px; border: none; border-radius: 10px;
+            background: var(--primary); color: white; font-size: 16px;
+            font-weight: 600; cursor: pointer; transition: background 0.3s;
+        }
+        button.main-btn:hover { background: var(--primary-dark); }
+        button.main-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        button.main-btn.secondary { background: transparent; border: 1px solid var(--primary); color: var(--primary); margin-top: 10px; }
+        button.main-btn.danger { background: var(--danger); }
+
+        .switch-auth { margin-top: 20px; font-size: 14px; color: var(--text-muted); cursor: pointer; }
+        .switch-auth span { color: var(--primary); font-weight: bold; }
+
+        /* Dashboard Styles */
+        .header { display: flex; justify-content: space-between; align-items: center; }
+        .logout-btn { background: transparent; color: var(--danger); border: 1px solid var(--danger); padding: 5px 15px; border-radius: 5px; cursor: pointer; font-size: 12px; }
+
+        .balance-card {
+            background: linear-gradient(135deg, var(--primary) 0%, #00C587 100%);
+            padding: 25px; border-radius: 20px; color: white;
+            box-shadow: 0 10px 20px rgba(0, 168, 132, 0.2);
+        }
+        .balance-label { font-size: 14px; opacity: 0.9; }
+        .balance-amount { font-size: 32px; font-weight: 700; margin-top: 5px; }
+
+        .tabs { display: flex; background: var(--card); padding: 5px; border-radius: 12px; }
+        .tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; border-radius: 8px; color: var(--text-muted); font-weight: 600; transition: all 0.3s; }
+        .tab.active { background: var(--dark); color: var(--primary); }
+
+        .form-section { background: var(--card); padding: 20px; border-radius: 15px; }
+        
+        .game-box { background: var(--card); padding: 20px; border-radius: 20px; text-align: center; }
+        .game-title { margin-bottom: 10px; font-size: 18px; }
+        
+        /* Toast Notification */
+        #toast {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: #333; color: white; padding: 12px 24px; border-radius: 50px;
+            font-size: 14px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 9999;
+        }
+        #toast.show { opacity: 1; }
+        #toast.success { background: var(--primary); }
+        #toast.error { background: var(--danger); }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <!-- LOGIN / REGISTER SCREEN -->
+    <div id="authSection" class="auth-container">
+        <div class="auth-header">
+            <h1>Swift Bet</h1>
+            <p>Fast & Secure Betting</p>
+        </div>
+
+        <!-- Login Form -->
+        <div id="loginForm">
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" id="loginPhone" placeholder="2547XXXXXXXX" value="2547">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="loginPass" placeholder="Enter PIN/Password">
+            </div>
+            <button class="main-btn" onclick="login()">Sign In</button>
+            <div class="switch-auth" onclick="toggleAuth('register')">
+                Don't have an account? <span>Register</span>
+            </div>
+        </div>
+
+        <!-- Register Form -->
+        <div id="registerForm" style="display:none;">
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="tel" id="regPhone" placeholder="2547XXXXXXXX" value="2547">
+            </div>
+            <div class="form-group">
+                <label>Create Password</label>
+                <input type="password" id="regPass" placeholder="Min 4 characters">
+            </div>
+            <button class="main-btn" onclick="register()">Create Account</button>
+            <div class="switch-auth" onclick="toggleAuth('login')">
+                Have an account? <span>Sign In</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP SCREEN (Hidden by default) -->
+    <div id="appSection" style="display: none;">
+        
+        <!-- Header -->
+        <div class="header">
+            <div>
+                <h2>Hi, <span id="userName">User</span></h2>
+                <p style="color:var(--text-muted); font-size:12px;">Welcome back</p>
+            </div>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+
+        <!-- Balance -->
+        <div class="balance-card">
+            <div class="balance-label">Available Balance</div>
+            <div class="balance-amount" id="userBalance">0.00 Ksh</div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('deposit')">Deposit</div>
+            <div class="tab" onclick="switchTab('withdraw')">Withdraw</div>
+            <div class="tab" onclick="switchTab('game')">Play</div>
+        </div>
+
+        <!-- Deposit Tab -->
+        <div id="depositTab" class="form-section">
+            <div class="form-group">
+                <label>Amount (Ksh)</label>
+                <input type="number" id="depAmount" placeholder="Min 10 Ksh">
+            </div>
+            <button class="main-btn" onclick="deposit()">Deposit via M-Pesa</button>
+        </div>
+
+        <!-- Withdraw Tab -->
+        <div id="withdrawTab" class="form-section" style="display:none;">
+            <div class="form-group">
+                <label>Amount (Ksh)</label>
+                <input type="number" id="witAmount" placeholder="Amount to withdraw">
+            </div>
+            <button class="main-btn danger" onclick="withdraw()">Withdraw</button>
+        </div>
+
+        <!-- Game Tab -->
+        <div id="gameTab" style="display:none;">
+            <div class="game-box">
+                <h3 class="game-title">Lucky Spin</h3>
+                <p style="color:var(--text-muted); margin-bottom:15px;">Bet 100 Ksh to win 200 Ksh!</p>
+                <button class="main-btn" onclick="playGame()">Play (100 Ksh)</button>
+                <p id="gameResult" style="margin-top:15px; font-weight:bold; color:white;"></p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+    // --- CORE JAVASCRIPT ---
+
+    // 1. Show Toast Notification
+    const showToast = (message, type = '') => {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.className = 'show ' + type;
+        setTimeout(() => toast.className = '', 3000);
+    };
+
+    // 2. Toggle Login/Register Forms
+    function toggleAuth(type) {
+        document.getElementById('loginForm').style.display = type === 'login' ? 'block' : 'none';
+        document.getElementById('registerForm').style.display = type === 'register' ? 'block' : 'none';
+    }
+
+    // 3. Switch Dashboard Tabs
+    function switchTab(tab) {
+        // Reset all tabs
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('depositTab').style.display = 'none';
+        document.getElementById('withdrawTab').style.display = 'none';
+        document.getElementById('gameTab').style.display = 'none';
+
+        // Activate selected tab
+        if(tab === 'deposit') {
+            document.querySelector('.tab:nth-child(1)').classList.add('active');
+            document.getElementById('depositTab').style.display = 'block';
+        } else if(tab === 'withdraw') {
+            document.querySelector('.tab:nth-child(2)').classList.add('active');
+            document.getElementById('withdrawTab').style.display = 'block';
+        } else {
+            document.querySelector('.tab:nth-child(3)').classList.add('active');
+            document.getElementById('gameTab').style.display = 'block';
+        }
+    }
+
+    // 4. Check Session on Load
+    window.onload = () => {
+        const user = localStorage.getItem('swiftbet_user');
+        if(user) {
+            // User is logged in
+            document.getElementById('authSection').style.display = 'none';
+            document.getElementById('appSection').style.display = 'flex';
+            getBalance();
+        } else {
+            // User is not logged in
+            document.getElementById('authSection').style.display = 'block';
+            document.getElementById('appSection').style.display = 'none';
+        }
+    };
+
+    // --- API HELPER ---
+    async function api(action, data = {}) {
+        try {
+            const response = await fetch('api.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action, ...data })
+            });
+            return await response.json();
+        } catch (e) {
+            console.error(e);
+            return { status: 'error', msg: 'Network Error. Check console.' };
+        }
+    }
+
+    // --- ACTIONS ---
+
+    // Register
+    async function register() {
+        const phone = document.getElementById('regPhone').value;
+        const pass = document.getElementById('regPass').value;
+        
+        if(!phone || !pass) return showToast("Fill all fields", "error");
+
+        const res = await api('register', { phone, pass });
+        if(res.status === 'success') {
+            showToast("Account created! Please login.", "success");
+            toggleAuth('login');
+        } else {
+            showToast(res.msg, "error");
+        }
+    }
+
+    // Login
+    async function login() {
+        const phone = document.getElementById('loginPhone').value;
+        const pass = document.getElementById('loginPass').value;
+
+        if(!phone || !pass) return showToast("Fill all fields", "error");
+
+        const res = await api('login', { phone, pass });
+        if(res.status === 'success') {
+            localStorage.setItem('swiftbet_user', phone);
+            document.getElementById('authSection').style.display = 'none';
+            document.getElementById('appSection').style.display = 'flex';
+            getBalance();
+            showToast("Welcome back!", "success");
+        } else {
+            showToast(res.msg, "error");
+        }
+    }
+
+    // Logout
+    function logout() {
+        localStorage.removeItem('swiftbet_user');
+        location.reload();
+    }
+
+    // Get Balance
+    async function getBalance() {
+        const user = localStorage.getItem('swiftbet_user');
+        if(!user) return;
+        
+        const res = await api('get_balance', { phone: user });
+        if(res.status === 'success') {
+            const bal = Number(res.balance).toFixed(2);
+            document.getElementById('userBalance').innerText = bal.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + ' Ksh';
+            document.getElementById('userName').innerText = user;
+        }
+    }
+
+    // Deposit (M-Pesa STK Push)
+    async function deposit() {
+        const amount = document.getElementById('depAmount').value;
+        const phone = localStorage.getItem('swiftbet_user');
+
+        if(!amount || amount < 10) return showToast("Minimum deposit is 10 Ksh", "error");
+
+        showToast("Sending M-Pesa Prompt...", "success");
+        
+        const res = await api('deposit', { phone, amount });
+        
+        if(res.status === 'success') {
+            showToast(res.msg, "success");
+            // Refresh balance after a short delay (in real app, this happens via callback)
+            setTimeout(getBalance, 5000);
+        } else {
+            showToast(res.msg, "error");
+        }
+    }
+
+    // Withdraw
+    async function withdraw() {
+        const amount = document.getElementById('witAmount').value;
+        const phone = localStorage.getItem('swiftbet_user');
+
+        if(!amount || amount < 10) return showToast("Minimum withdrawal is 10 Ksh", "error");
+
+        showToast("Processing withdrawal...", "");
+
+        const res = await api('withdraw', { phone, amount });
+
+        if(res.status === 'success') {
+            showToast(res.msg, "success");
+            getBalance();
+        } else {
+            showToast(res.msg, "error");
+        }
+    }
+
+    // Play Game
+    async function playGame() {
+        const phone = localStorage.getItem('swiftbet_user');
+        const resultDisplay = document.getElementById('gameResult');
+        
+        resultDisplay.style.color = '#fff';
+        resultDisplay.innerText = "Spinning...";
+
+        const res = await api('play_game', { phone });
+        
+        if(res.status === 'success') {
+            resultDisplay.style.color = "var(--primary)";
+            resultDisplay.innerText = res.msg;
+        } else {
+            resultDisplay.style.color = "var(--danger)";
+            resultDisplay.innerText = res.msg;
+        }
+        getBalance();
+    }
+</script>
+
+</body>
+</html>
